@@ -3,14 +3,14 @@
       so the email says whether the lead came from a Google ad. Works right away.
    2. Shows the business phone line to visitors who came from a Google ad.
    3. Tells Google Ads when a form was really sent or a phone number was tapped.
-      Stays off until the three values below are filled in from the Google Ads account. */
+      The three values below come from Google Ads account 707-971-1982. */
 (function () {
   if (window.lcAdsTracking) return;
   window.lcAdsTracking = true;
 
-  var ADS_ID = '';      // looks like AW-123456789
-  var FORM_LABEL = '';  // conversion label for "form sent"
-  var CALL_LABEL = '';  // conversion label for "phone number tapped"
+  var ADS_ID = 'AW-18659371085';      // looks like AW-123456789
+  var FORM_LABEL = 'OsIeCL2m6dUdEM3QvcFF';  // conversion label for "form sent"
+  var CALL_LABEL = 'STSmCNyC7dUdEM3QvcFF';  // conversion label for "phone number tapped"
 
   var KEY = 'lc_ad_click', DAYS = 90;
 
