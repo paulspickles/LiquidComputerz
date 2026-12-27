@@ -1,7 +1,8 @@
 /* LiquidComputerz lead tracking.
    1. Adds "lead_source", "landing_page" and "ad_click_id" to every Web3Forms message,
       so the email says whether the lead came from a Google ad. Works right away.
-   2. Tells Google Ads when a form was really sent or a phone number was tapped.
+   2. Shows the business phone line to visitors who came from a Google ad.
+   3. Tells Google Ads when a form was really sent or a phone number was tapped.
       Stays off until the three values below are filled in from the Google Ads account. */
 (function () {
   if (window.lcAdsTracking) return;
@@ -49,6 +50,34 @@
     setField(form, 'landing_page', visit ? visit.page : location.pathname);
     if (visit) setField(form, 'ad_click_id', visit.id);
   }, true);
+
+  // Visitors from a Google ad see the business line used in the ads: (728) 249-2220.
+  // Everyone else keeps seeing the number written on the page.
+  var AD_TEL = '+17282492220', AD_TEXT = '(728) 249-2220';
+  var OLD_TEXT = /\(?561\)?[-. ]*866[-. ]?3035/g;
+
+  function swapNumber(root) {
+    root.querySelectorAll('a[href^="tel:"]').forEach(function (a) {
+      if (/5618663035$/.test(a.getAttribute('href').replace(/\D/g, ''))) a.setAttribute('href', 'tel:' + AD_TEL);
+    });
+    var walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n;
+    while ((n = walk.nextNode())) {
+      var t = n.nodeValue.replace(OLD_TEXT, AD_TEXT);
+      if (t !== n.nodeValue && !/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) n.nodeValue = t;
+    }
+  }
+
+  function startSwap() {
+    swapNumber(document.body);
+    // The header and footer are added to the page later, so look again when it changes.
+    new MutationObserver(function () { swapNumber(document.body); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (visit) {
+    if (document.body && document.readyState !== 'loading') startSwap();
+    else document.addEventListener('DOMContentLoaded', startSwap);
+  }
 
   function gtag() { window.dataLayer.push(arguments); }
 
