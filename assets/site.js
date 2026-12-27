@@ -215,3 +215,4 @@
     if (window.ResizeObserver) { new ResizeObserver(size).observe(host); } else { window.addEventListener('resize', size); }
   });
 })();
+document.head.appendChild(Object.assign(document.createElement('script'), { src: '/assets/ads-tracking.js' }));
