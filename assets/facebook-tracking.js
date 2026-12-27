@@ -3,7 +3,7 @@
    and tells the CRM when the phone number is tapped so the call can be matched to the ad.
    No Facebook code runs here and no personal details are sent with a tap. */
 (function () {
-  var PHONE = ''; // business number, digits only. Empty = the page shows no phone number.
+  var PHONE = '7282492220'; // business number, digits only. Empty = the page shows no phone number.
   var CRM = 'https://bjdbzuedovdunllxdzip.supabase.co/rest/v1/rpc/ad_tap';
   var KEY = 'sb_publishable_-pS_X3w7dvn7j5omc9YkCA_i5VLsVwF'; // public key, safe in a web page
 
