@@ -10,7 +10,7 @@
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var state = 'off', os = null, desk, winLayer, taskTasks, startBtn, menu, clockEl, iconBox;
   var wins = {}, zTop = 10, bootTimers = [], clockTimer = 0;
-  var PHONE = '561-866-3035';
+  var PHONE = '728-249-2220';
 
   /* ---------- helpers ---------- */
   function h(tag, props, kids) {
@@ -108,7 +108,7 @@
     } },
     contact: { title: 'Contact', build: function (b) {
       b.appendChild(h('p', { class: 'os-p', text: 'Call to schedule a remote support session:' }));
-      b.appendChild(h('a', { class: 'os-phone', href: 'tel:+15618663035' }, [PHONE]));
+      b.appendChild(h('a', { class: 'os-phone', href: 'tel:+17282492220' }, [PHONE]));
       b.appendChild(h('p', { class: 'os-p', text: 'Open 24/7, Monday through Sunday.' }));
       b.appendChild(h('p', { class: 'os-p', text: 'Service areas: Palm Beach and Broward County, plus select locations across the United States.' }));
       b.appendChild(h('div', { class: 'os-btns' }, [
