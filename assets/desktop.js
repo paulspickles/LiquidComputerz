@@ -1,4 +1,4 @@
-/* Interactive retro desktop for the homepage hero. Everything here is built on demand the first time the computer is powered on. */
+/* Interactive retro desktop for the homepage hero. It turns itself on when a visitor first sees it, and the button below it turns it off. */
 (function () {
   'use strict';
   var root = document.getElementById('dsk');
@@ -8,7 +8,7 @@
   var powerBtn = root.querySelector('.dsk-pwr');
   var liveEl = root.querySelector('.dsk-live');
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var state = 'off', os = null, desk, winLayer, taskTasks, startBtn, menu, clockEl, iconBox;
+  var state = 'off', auto = false, offFrom = null, os = null, desk, winLayer, taskTasks, startBtn, menu, clockEl, iconBox;
   var wins = {}, zTop = 10, bootTimers = [], clockTimer = 0;
   var PHONE = '728-249-2220';
 
@@ -221,11 +221,22 @@
   }
 
   /* ---------- power ---------- */
-  function powerOn() {
+  /* The labeled on/off button under the monitor. The small round button on the monitor does the same thing. */
+  var hintEl = root.querySelector('.dsk-hint');
+  var toggleBtn = h('button', { type: 'button', class: 'dsk-power' });
+  root.querySelector('.dsk-bar').appendChild(toggleBtn);
+  function label() {
+    toggleBtn.textContent = state === 'off' ? 'Turn on the screen' : 'Turn off the screen';
+    if (hintEl) hintEl.textContent = state === 'off' ? 'Turn the screen on, then click around. There are games!' : 'Click around on the screen. There are games!';
+  }
+  /* isAuto: started by the page, not the visitor, so it must not move focus, take over keys or interrupt a screen reader. */
+  function powerOn(isAuto) {
     if (state !== 'off') return;
+    auto = isAuto === true;
     state = 'booting'; root.setAttribute('data-state', 'booting');
     powerBtn.setAttribute('aria-pressed', 'true');
-    say('Computer starting.');
+    label();
+    if (!auto) say('Computer starting.');
     if (reduce) { finishBoot(); return; }
     bootTimers.push(setTimeout(finishBoot, 3300));
   }
@@ -236,22 +247,52 @@
     os.hidden = false; os.classList.remove('os-off');
     state = 'on'; root.setAttribute('data-state', 'on');
     tickClock(); clockTimer = setInterval(tickClock, 30000);
+    if (auto) return;
     say('Desktop ready. Icons: Services, Tech Tips, Games, Terminal, Contact and Remote Support. Press Escape to close any window.');
     var first = iconBox.querySelector('button, a'); if (first) first.focus({ preventScroll: true });
   }
   function powerOff() {
     if (state === 'off') return;
-    if (state === 'booting') { bootTimers.forEach(clearTimeout); bootTimers = []; state = 'off'; root.setAttribute('data-state', 'off'); powerBtn.setAttribute('aria-pressed', 'false'); return; }
-    state = 'off'; say('Computer shutting down.');
+    if (state === 'booting') { bootTimers.forEach(clearTimeout); bootTimers = []; state = 'off'; root.setAttribute('data-state', 'off'); powerBtn.setAttribute('aria-pressed', 'false'); label(); return; }
+    state = 'off'; label(); say('Computer shutting down.');
+    var back = offFrom || powerBtn;
     Object.keys(wins).forEach(closeApp);
     clearInterval(clockTimer);
-    function done() { os.hidden = true; root.setAttribute('data-state', 'off'); powerBtn.setAttribute('aria-pressed', 'false'); powerBtn.focus({ preventScroll: true }); }
+    function done() { os.hidden = true; if (state !== 'off') return; root.setAttribute('data-state', 'off'); powerBtn.setAttribute('aria-pressed', 'false'); back.focus({ preventScroll: true }); }
     if (reduce) { done(); return; }
     os.classList.add('os-off'); setTimeout(done, 450);
   }
-  powerBtn.addEventListener('click', function () { state === 'off' ? powerOn() : powerOff(); });
+  function toggle(e) {
+    stopAuto();
+    offFrom = e.currentTarget;
+    state === 'off' ? powerOn() : powerOff();
+    offFrom = null;
+  }
+  powerBtn.addEventListener('click', toggle);
+  toggleBtn.addEventListener('click', toggle);
+  label();
+
+  /* On by default: wait for the full-screen intro to end, then start once the monitor is in view (on phones it is further down the page). */
+  var introWatch = null, viewWatch = null;
+  function stopAuto() {
+    if (introWatch) { introWatch.disconnect(); introWatch = null; }
+    if (viewWatch) { viewWatch.disconnect(); viewWatch = null; }
+  }
+  function startWhenSeen() {
+    if (!window.IntersectionObserver) { powerOn(true); return; }
+    viewWatch = new IntersectionObserver(function (entries) {
+      if (entries.some(function (en) { return en.isIntersecting; })) { stopAuto(); powerOn(true); }
+    }, { threshold: 0.4 });
+    viewWatch.observe(screen);
+  }
+  var intro = document.getElementById('boot');
+  if (!intro || getComputedStyle(intro).display === 'none' || !window.MutationObserver) startWhenSeen();
+  else {
+    introWatch = new MutationObserver(function () { if (!intro.isConnected) { stopAuto(); startWhenSeen(); } });
+    introWatch.observe(intro.parentNode, { childList: true });
+  }
   bootEl.addEventListener('click', finishBoot);
-  document.addEventListener('keydown', function (e) { if (state === 'booting' && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { e.preventDefault(); finishBoot(); } });
+  document.addEventListener('keydown', function (e) { if (state === 'booting' && !auto && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { e.preventDefault(); finishBoot(); } });
 
   /* ---------- Terminal ---------- */
   function terminalApp(body, win) {
