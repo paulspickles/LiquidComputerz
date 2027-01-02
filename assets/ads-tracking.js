@@ -2,8 +2,10 @@
    1. Adds "lead_source", "landing_page" and "ad_click_id" to every Web3Forms message,
       so the email says whether the lead came from a Google ad. Works right away.
    2. Shows the business phone line to visitors who came from a Google ad.
-   3. Tells Google Ads when a form was really sent or a phone number was tapped.
-      The three values below come from Google Ads account 707-971-1982. */
+   3. Sends a copy of every Web3Forms message to the CRM, which makes the ticket right away.
+      "form_id" is in both, so the CRM knows the email is the same message.
+   4. Tells Google Ads when a form was really sent or a phone number was tapped.
+      The three ADS values below come from Google Ads account 707-971-1982. */
 (function () {
   if (window.lcAdsTracking) return;
   window.lcAdsTracking = true;
@@ -12,7 +14,25 @@
   var FORM_LABEL = 'OsIeCL2m6dUdEM3QvcFF';  // conversion label for "form sent"
   var CALL_LABEL = 'STSmCNyC7dUdEM3QvcFF';  // conversion label for "phone number tapped"
 
-  var KEY = 'lc_ad_click', DAYS = 90;
+  var CRM = 'https://bjdbzuedovdunllxdzip.supabase.co/functions/v1/website-form';
+
+  var KEY = 'lc_ad_click', DAYS = 90, formId = '';
+
+  function newId() {
+    try {
+      return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    } catch (e) { return ''; }
+  }
+
+  // A copy for the CRM. If it fails, nothing is lost: the CRM also reads the email.
+  function copyToCrm(body) {
+    try {
+      var d = typeof body === 'string' ? JSON.parse(body) : Object.fromEntries(body);
+      if (!d.form_id || d._gotcha) return;
+      delete d.access_key;
+      send.call(window, CRM, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).catch(function () {});
+    } catch (e) {}
+  }
 
   function read() {
     try {
@@ -49,6 +69,8 @@
     setField(form, 'lead_source', visit ? 'Google ad' : 'Website');
     setField(form, 'landing_page', visit ? visit.page : location.pathname);
     if (visit) setField(form, 'ad_click_id', visit.id);
+    formId = formId || newId(); // stays the same when a failed message is sent again
+    setField(form, 'form_id', formId);
   }, true);
 
   // Visitors from a Google ad see the business line used in the ads: (728) 249-2220.
@@ -98,13 +120,14 @@
   // Counts a form only after Web3Forms confirms it was sent.
   var send = window.fetch;
   if (send) {
-    window.fetch = function (input) {
+    window.fetch = function (input, init) {
       var url = typeof input === 'string' ? input : (input && (input.url || input.href));
       var result = send.apply(this, arguments);
       if (isWeb3(url)) {
+        copyToCrm(init && init.body);
         result.then(function (r) {
           return r.clone().json().then(function (j) {
-            if (r.status === 200 && j.success) convert(FORM_LABEL);
+            if (r.status === 200 && j.success) { formId = ''; convert(FORM_LABEL); }
           });
         }).catch(function () {});
       }
